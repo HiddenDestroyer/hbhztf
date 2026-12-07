@@ -1,0 +1,9 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+# expect: E-DUPLICATE-ID@7
+a:
+  name: {given: A}
+b:
+  name: {given: B}
+a + b: {}
+b + a:
+  note: again

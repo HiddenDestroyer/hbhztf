@@ -1,0 +1,7 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# expect: W-EVENT-ONCE@6
+a:
+  name: {given: A}
+  events:
+    - {type: burial, date: 1900}
+    - {type: burial, date: 1901}

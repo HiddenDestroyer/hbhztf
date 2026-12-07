@@ -1,0 +1,5 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# expect: E-RECORD-KEY@3
+# schema: rejects
+Not A Key:
+  name: {given: X}

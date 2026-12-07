@@ -1,0 +1,7 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# expect: W-CHILD-BEFORE-PARENT@5
+p: {name: {given: P}, birth: 1900}
+c:
+  name: {given: C}
+  birth: 1890
+  parents: [p]

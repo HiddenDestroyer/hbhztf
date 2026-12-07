@@ -1,0 +1,143 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+from cronicl.core.model import Partnership
+from cronicl.core.relations import CouplePartnership, build_relations, couple_id
+
+
+def named(pid, **kw):
+    return {"id": pid, "given": pid, **kw}
+
+
+def codes(rel):
+    return sorted(i.code for i in rel.issues)
+
+
+def test_couple_id():
+    assert couple_id(["smith-bob", "jones-jane"]) == "jones-jane+smith-bob"
+    assert couple_id(["smith-bob"]) == "smith-bob+"
+
+
+def test_up_reference_creates_a_birth_couple(make_tree):
+    tree = make_tree([named("a"), named("b"), named("c", parents=["a", "b"])])
+    rel = build_relations(tree)
+    assert rel.parents == {"a": [], "b": [], "c": ["a", "b"]}
+    assert rel.birth_couple == {"c": "a+b"}
+    assert rel.couples["a+b"].partners == ["a", "b"]
+    assert rel.kids["a+b"] == ["c"]
+    assert rel.couples_of["a"] == ["a+b"]
+    assert rel.issues == []
+
+
+def test_single_parent_couple(make_tree):
+    tree = make_tree([named("a"), named("c", parents=["a"])])
+    rel = build_relations(tree)
+    assert rel.birth_couple["c"] == "a+"
+    assert rel.couples["a+"].partners == ["a"]
+
+
+def test_half_siblings_share_a_parent(make_tree):
+    tree = make_tree(
+        [named("a"), named("b"), named("d"), named("c1", parents=["a", "b"]), named("c2", parents=["a", "d"])]
+    )
+    rel = build_relations(tree)
+    assert rel.couples_of["a"] == ["a+b", "a+d"]
+    assert rel.couples_of["b"] == ["a+b"]
+
+
+def test_spouse_on_either_side_makes_a_childless_couple(make_tree):
+    tree = make_tree([named("a", spouse=["b"]), named("b")])
+    rel = build_relations(tree)
+    assert rel.couples["a+b"].partners == ["a", "b"]
+    assert rel.kids["a+b"] == []
+    assert rel.couples_of["b"] == ["a+b"]
+
+
+def test_partnership_declared_on_one_side_applies_to_the_couple(make_tree):
+    tree = make_tree(
+        [named("a", partnerships=[Partnership("b", type="marriage", start="1975", place="Surrey, BC")]), named("b")]
+    )
+    rel = build_relations(tree)
+    assert rel.couples["a+b"].partnerships == [
+        CouplePartnership(type="marriage", start="1975", place="Surrey, BC")
+    ]
+    assert rel.issues == []
+
+
+def test_remarriage_to_the_same_person_is_two_partnerships(make_tree):
+    tree = make_tree(
+        [
+            named(
+                "a",
+                partnerships=[
+                    Partnership("b", type="marriage", start="1950", end="1960", end_reason="divorce"),
+                    Partnership("b", type="marriage", start="1970"),
+                ],
+            ),
+            named("b"),
+        ]
+    )
+    rel = build_relations(tree)
+    got = rel.couples["a+b"].partnerships
+    assert [(p.start, p.end) for p in got] == [("1950", "1960"), ("1970", None)]
+    assert rel.couples["a+b"].ended is False  # the latest partnership is still going
+    assert rel.issues == []
+
+
+def test_spouse_shorthand_has_no_partnership_data(make_tree):
+    tree = make_tree([named("a", spouse=["b"]), named("b")])
+    rel = build_relations(tree)
+    assert rel.couples["a+b"].partnerships == []
+    assert rel.couples["a+b"].ended is False
+
+
+def test_more_than_two_parents_warns_and_truncates(make_tree):
+    tree = make_tree([named("a"), named("b"), named("d"), named("c", parents=["a", "b", "d"])])
+    rel = build_relations(tree)
+    assert rel.parents["c"] == ["a", "b"]
+    assert codes(rel) == ["W-TOO-MANY-PARENTS"]
+
+
+def test_dangling_references_are_reported_and_ignored(make_tree):
+    tree = make_tree(
+        [
+            named("a", parents=["ghost"], spouse=["phantom"],
+                  partnerships=[Partnership("spectre", type="marriage", start="1900")]),
+        ]
+    )
+    rel = build_relations(tree)
+    assert codes(rel) == ["E-DANGLING-REF"] * 3
+    assert rel.parents["a"] == []
+    assert rel.couples == {}
+
+
+def test_self_spouse_is_a_warning(make_tree):
+    tree = make_tree([named("a", spouse=["a"])])
+    rel = build_relations(tree)
+    assert codes(rel) == ["W-SELF-REFERENCE"]
+    assert rel.couples == {}
+
+
+def test_self_parent_is_kept_so_check_can_report_the_cycle(make_tree):
+    tree = make_tree([named("a", parents=["a"])])
+    rel = build_relations(tree)
+    assert rel.parents["a"] == ["a"]
+
+
+# ---- every parent link, for kinship rules (loops, counts)
+def test_all_parents_joins_birth_and_adoptive_parents(make_tree):
+    from cronicl.core.relations import all_parents
+
+    tree = make_tree([named("a"), named("d"), named("c", parents=["a"], adoptive_parents=["d"])])
+    rel = build_relations(tree)
+    assert rel.parents["c"] == ["d"]  # the tree draws the adoptive family
+    assert all_parents(rel, "c") == ["a", "d"]
+    assert all_parents(rel, "a") == []
+
+
+def test_ancestors_and_descendants_follow_the_birth_line_of_an_adoptee(make_tree):
+    from cronicl.core.relations import ancestors, descendants
+
+    tree = make_tree([named("g"), named("a", parents=["g"]), named("d"), named("c", parents=["a"], adoptive_parents=["d"]), named("k", parents=["c"])])
+    rel = build_relations(tree)
+    assert ancestors(rel, "k") == {"c", "a", "g", "d"}
+    assert descendants(rel, "g") == {"a", "c", "k"}
+    assert descendants(rel, "d") == {"c", "k"}

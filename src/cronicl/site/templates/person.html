@@ -1,0 +1,124 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+{% macro chip(rel) -%}
+<a class="chip" href="../{{ rel.id }}/">
+  <span class="chip-name">{{ rel.name }}</span>
+  {% if rel.years %}<span class="chip-years">{{ rel.years }}</span>{% endif %}
+  {% if rel.note %}<span class="chip-note">{{ rel.note }}</span>{% endif %}
+  {% if rel.type == "half" %}<span class="chip-note">half-sibling{% if rel.via %} via {{ rel.via | map(attribute="name") | join(" & ") }}{% endif %}</span>{% endif %}
+  {% for part in rel.partnerships or [] %}{% if part.text %}<span class="partnership">{{ part.text }}</span>{% endif %}{% endfor %}
+</a>
+{%- endmacro %}
+{% macro lineage(nodes, depth=1) -%}
+<ul class="lineage">{% for node in nodes %}<li>{% if node.children %}<details{% if depth < 3 %} open{% endif %}><summary>{{ chip(node) }}</summary>{{ lineage(node.children, depth + 1) }}</details>{% else %}{{ chip(node) }}{% endif %}</li>{% endfor %}</ul>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{% if noindex %}<meta name="robots" content="noindex, nofollow">
+{% endif %}<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="cronicl-home" content="{{ home or '' }}">
+<meta name="cronicl-root" content="{{ root }}">
+<title>{{ person.name }} — {{ title }}</title>
+<link rel="stylesheet" href="{{ root }}style.css?v={{ v.css }}">
+<script src="{{ root }}kin.js?v={{ v.kin }}" defer></script>
+<script src="{{ root }}site.js?v={{ v.site }}" defer></script>
+{% if gallery %}<script src="{{ root }}gallery.js?v={{ v.gallery }}" defer></script>{% endif %}
+</head>
+<body class="person-page">
+{% include "_header.html" %}
+<main class="person">
+  <section class="hero">
+    {% if person.image %}<img class="avatar avatar-lg" src="{{ root }}{{ person.image.src }}" alt="{{ person.image.alt }}" width="112" height="112">
+    {% else %}<div class="avatar avatar-lg" aria-hidden="true">{{ person.initials }}</div>{% endif %}
+    <div class="hero-text">
+      <h1>{{ person.name }}</h1>
+      {% if person.years %}<p class="years">{{ person.years }}</p>{% endif %}
+      {% if person.aka %}<p class="aka">Also known as {{ person.aka | join(", ") }}</p>{% endif %}
+      <p class="kin" data-kin-for="{{ person.id }}" hidden></p>
+      {% if person.summary %}<p class="summary">{{ person.summary }}</p>{% endif %}
+      {% if person.facts %}
+      <dl class="attrs">
+        {% for fact in person.facts %}<dt>{{ fact.label }}</dt><dd>{{ fact.text }}{% if fact.note %}<span class="note">{{ fact.note }}</span>{% endif %}{% for c in fact.cite %}<sup class="cite-ref"><a href="#src-{{ c.n }}"{% if c.first %} id="cite-{{ c.n }}"{% endif %}>{{ c.n }}</a></sup>{% endfor %}</dd>
+        {% endfor %}
+      </dl>
+      {% endif %}
+      <nav class="pills" aria-label="Views">
+        <a class="pill" href="{{ root }}tree/#focus/{{ person.id }}">Their line</a>
+        <a class="pill" href="{{ root }}timeline/#{{ person.id }}">Timeline</a>
+        <a class="pill" href="{{ root }}relate/index.html?b={{ person.id }}">How are we related?</a>
+        <button type="button" class="pill" id="set-me" data-id="{{ person.id }}" hidden>This is me</button>
+      </nav>
+    </div>
+  </section>
+  {% if bio_html %}<article class="bio">{{ bio_html | safe }}</article>{% endif %}
+  {% if gallery_person %}
+  <section class="gallery" id="gallery" hidden data-gallery-type="{{ gallery.type }}" data-gallery-url="{{ gallery.url }}" data-gallery-key="{{ gallery_person.key }}" data-gallery-explicit="{{ 1 if gallery_person.explicit else 0 }}" data-gallery-name="{{ gallery_person.name }}" data-gallery-portrait="{{ 1 if gallery_person.portrait else 0 }}">
+    <h2>{{ gallery.label }}</h2>
+    <ul class="gallery-thumbs"></ul>
+    <p class="gallery-more"><a target="_blank" rel="noopener"></a></p>
+  </section>
+  {% endif %}
+  {% if person.parents or person.birth_parents or person.spouses or person.children or person.raised_elsewhere or person.siblings %}
+  <section class="family">
+    <h2>Family</h2>
+    {% if person.parents %}
+    <div class="fam-parents"><h3>Parents</h3><ul class="chips row">{% for rel in person.parents %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if person.birth_parents %}
+    <div class="fam-birth-parents"><h3>Birth parents</h3><ul class="chips row">{% for rel in person.birth_parents %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if person.spouses %}
+    <div class="fam-partners"><h3>Partners</h3><ul class="chips row">{% for rel in person.spouses %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if person.children %}
+    <div class="fam-children"><h3>Children</h3><ul class="chips row">{% for rel in person.children %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if person.raised_elsewhere %}
+    <div class="fam-raised-elsewhere"><h3>Children raised by others</h3><ul class="chips row">{% for rel in person.raised_elsewhere %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if person.siblings %}
+    <div class="fam-siblings"><h3>Siblings</h3><ul class="chips compact">{% for rel in person.siblings %}<li>{{ chip(rel) }}</li>{% endfor %}</ul></div>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if person.events %}
+  <section class="life">
+    <h2>Timeline</h2>
+    <ol class="events">
+      {% for e in person.events %}
+      <li class="{{ 'own' if e.role == 'self' else 'rel' }}">
+        <span class="when">{{ e.when }}</span>
+        <span class="what">{{ e.text }}{% if e.place %} in {{ e.place }}{% endif %}{% if e.age is not none %} <span class="age">(age {% if e.age_approx %}~{% endif %}{{ e.age }})</span>{% endif %}{% if e.note %}<span class="note">{{ e.note }}</span>{% endif %}{% for c in e.cite %}<sup class="cite-ref"><a href="#src-{{ c.n }}"{% if c.first %} id="cite-{{ c.n }}"{% endif %}>{{ c.n }}</a></sup>{% endfor %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+  {% if sources %}
+  <section class="sources">
+    <h2>Sources</h2>
+    <ol>
+      {% for s in sources %}<li id="src-{{ s.n }}">{{ s.text }} <a class="back" href="#cite-{{ s.n }}" aria-label="Back to where this is cited">↩</a></li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+  {% if ancestors %}
+  <details class="lineage-section" open>
+    <summary>Ancestors ({{ ancestor_count }})</summary>
+    {{ lineage(ancestors) }}
+  </details>
+  {% endif %}
+  {% if descendants %}
+  <details class="lineage-section" open>
+    <summary>Descendants ({{ descendant_count }})</summary>
+    {{ lineage(descendants) }}
+  </details>
+  {% endif %}
+  {% if links %}
+  <footer class="page-foot">{% for link in links %}<a href="{{ link.href }}">{{ link.text }}</a>{% endfor %}</footer>
+  {% endif %}
+</main>
+</body>
+</html>

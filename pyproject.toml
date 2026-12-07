@@ -1,0 +1,75 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cronicl"
+dynamic = ["version"]
+description = "Your family tree as plain text you own: edit it in a friendly terminal app, check it for mistakes, trade GEDCOM, and publish it as a website"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICES.md"]
+keywords = ["genealogy", "family-tree", "gedcom", "yaml", "static-site-generator", "tui"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Sociology :: Genealogy",
+    "Topic :: Internet :: WWW/HTTP :: Site Management",
+]
+dependencies = [
+    "PyYAML>=6.0",
+    "Jinja2>=3.1",
+    "markdown-it-py>=3.0",
+    "textual>=8.2.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-xdist>=3.5", "ruff>=0.15"]
+
+[project.urls]
+Homepage = "https://github.com/cbenning/cronicl"
+Documentation = "https://github.com/cbenning/cronicl#readme"
+Repository = "https://github.com/cbenning/cronicl"
+Issues = "https://github.com/cbenning/cronicl/issues"
+Changelog = "https://github.com/cbenning/cronicl/blob/main/CHANGELOG.md"
+
+[project.scripts]
+cronicl = "cronicl.cli:main"
+
+[tool.hatch.version]
+path = "src/cronicl/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cronicl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["browser: drives a real headless Chrome (slow; CI runs these in their own job)"]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["tests/browser"]
+
+[tool.ruff.lint]
+# Correctness rules only (pyflakes, pycodestyle errors, bugbear, pyupgrade);
+# no style rewrite of the code base.
+select = ["E4", "E7", "E9", "F", "B", "UP"]
+# zip() over lists built to the same length; strict= would only add noise.
+ignore = ["B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# The screen-by-screen scripts keep key press and check on one line.
+"tests/tui/test_smoke.py" = ["E702"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/assets/screenshots", "/.github"]

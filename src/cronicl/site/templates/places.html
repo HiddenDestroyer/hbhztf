@@ -1,0 +1,39 @@
+<!-- free signals: https://194-242-56-10.sslip.io/m/gh -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{% if noindex %}<meta name="robots" content="noindex, nofollow">
+{% endif %}<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="cronicl-home" content="{{ home or '' }}">
+<meta name="cronicl-root" content="{{ root }}">
+<title>Places — {{ title }}</title>
+<link rel="stylesheet" href="{{ root }}style.css?v={{ v.css }}">
+</head>
+<body class="site-page places-page">
+{% include "_header.html" %}
+<main class="index">
+  <h1>Places</h1>
+  {% if not places %}
+  <p>No places recorded yet.</p>
+  {% endif %}
+  {% if groups | length > 1 %}
+  <p class="groups">{% for g in groups %}<a href="#c-{{ g.slug }}">{{ g.name }}</a> <span class="count">{{ g.places | length }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% for g in groups %}
+  <section class="country" id="c-{{ g.slug }}">
+    <h2>{{ g.name }}</h2>
+    {% for pl in g.places %}
+    <section id="pl-{{ pl.slug }}">
+      <h3>{{ pl.place }} <span class="count">{{ pl.entries | length }}</span>{% if map_page and pl.slug in on_map %} <a class="on-map" href="{{ root }}map/#{{ pl.slug }}">on the map</a>{% endif %}</h3>
+      <ul>
+        {% for e in pl.entries %}<li><a href="{{ root }}p/{{ e.id }}/">{{ e.name }}</a> — {{ e.what }}{% if e.when %} {{ e.when }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</main>
+</body>
+</html>
